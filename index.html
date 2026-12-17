@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Majority Vote Check: what asking 3 times actually buys you</title>
+<meta name="description" content="Interactive demo: how much does majority voting over repeated LLM calls help when some errors are systematic?">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <p class="kicker">Interactive demo</p>
+  <h1>Majority Vote Check</h1>
+  <p class="sub">What asking 3 times actually buys you.</p>
+  <p class="lede">Ask a yes/no question several times and take the majority answer. It looks like a free safety net, but it only cancels out mistakes that are random. Mistakes that repeat on the same item every time slip straight through. Move the sliders and watch where the gains stop.</p>
+  <p class="notice" role="note"><strong>Demo data only.</strong> The systematic share is a slider you set to explore the shape. It is not a measurement of any particular model.</p>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="controls-h">
+    <h2 id="controls-h">Settings</h2>
+    <div class="controls">
+      <div class="control">
+        <label for="sys">Systematic (always-wrong) share <output id="sys-out" for="sys">6%</output></label>
+        <input type="range" id="sys" min="0" max="9" step="0.5" value="6" aria-describedby="sys-help">
+        <p class="help" id="sys-help">Items the prompt gets wrong on every call. Cannot exceed the single-call error.</p>
+      </div>
+      <div class="control">
+        <label for="err">Single-call error rate <output id="err-out" for="err">10%</output></label>
+        <input type="range" id="err" min="5" max="20" step="0.5" value="10" aria-describedby="err-help">
+        <p class="help" id="err-help">How often one call gets an item wrong, counting both kinds of error.</p>
+      </div>
+      <div class="control">
+        <label for="votes">Votes per item</label>
+        <select id="votes" aria-describedby="votes-help">
+          <option value="1">1 vote</option>
+          <option value="3" selected>3 votes</option>
+          <option value="5">5 votes</option>
+        </select>
+        <p class="help" id="votes-help">Odd numbers only, so there is always a majority.</p>
+      </div>
+    </div>
+    <p class="seed">Simulation: 10,000 items, PRNG mulberry32, fixed seed <code id="seed-out"></code></p>
+  </section>
+
+  <section class="card" aria-labelledby="results-h">
+    <h2 id="results-h">Results over 10,000 items</h2>
+    <dl class="stats" aria-live="polite">
+      <div class="stat"><dt>Single-call error</dt><dd id="r-single">-</dd></div>
+      <div class="stat hl"><dt>Voted error</dt><dd id="r-voted">-</dd></div>
+      <div class="stat"><dt>Floor (systematic share)</dt><dd id="r-floor">-</dd></div>
+      <div class="stat"><dt>Avg calls per item</dt><dd id="r-calls">-</dd><dd class="small" id="r-calls-note"></dd></div>
+      <div class="stat"><dt>Cost vs 1 call</dt><dd id="r-cost">-</dd></div>
+      <div class="stat"><dt>Errors fixed per 10,000</dt><dd id="r-fixed">-</dd></div>
+    </dl>
+    <p class="explain" id="r-explain"></p>
+  </section>
+
+  <section class="card" aria-labelledby="chart-h">
+    <h2 id="chart-h">Error rate: 1 call vs voted vs floor</h2>
+    <div class="chart" id="chart" role="img" aria-label="Bar chart comparing error rates"></div>
+    <p class="help">Bars share one fixed 0 to 20% scale so you can see them move.</p>
+  </section>
+
+  <section class="card" aria-labelledby="formula-h">
+    <h2 id="formula-h">The textbook math (independent errors only)</h2>
+    <p>If every error were random and independent, with single-call error p, a 3-vote majority fails when two or three calls are wrong:</p>
+    <p class="formula" id="formula-3"></p>
+    <p class="formula" id="formula-sel"></p>
+    <p class="help">The textbook figure ignores the floor. With systematic errors, the real number cannot drop below the systematic share, which is why the simulation above lands higher.</p>
+  </section>
+
+  <section class="card" aria-labelledby="explore-h">
+    <h2 id="explore-h">One-item explorer</h2>
+    <p>Draw a single item using the current settings and ask it 3 times.</p>
+    <button type="button" id="ask" class="btn">Ask one item 3 times</button>
+    <div class="explorer" aria-live="polite">
+      <p class="item-type" id="ex-type">No item drawn yet.</p>
+      <ul class="chips" id="ex-chips" aria-label="Three answers"></ul>
+      <p class="verdict" id="ex-verdict"></p>
+      <p class="why" id="ex-why"></p>
+    </div>
+    <h3>Explorer tally</h3>
+    <dl class="tally">
+      <div><dt>Tries</dt><dd id="t-tries">0</dd></div>
+      <div><dt>Systematic wrong</dt><dd id="t-sys">0</dd></div>
+      <div><dt>Majority fixed</dt><dd id="t-fixed">0</dd></div>
+      <div><dt>Majority still wrong</dt><dd id="t-wrong">0</dd></div>
+    </dl>
+    <button type="button" id="reset" class="btn ghost">Reset tally</button>
+  </section>
+
+  <section class="card" aria-labelledby="early-h">
+    <h2 id="early-h">Early stopping for yes/no</h2>
+    <p>With two possible answers, if the first two calls agree the third cannot change the majority, so skip it. You get the same result as always asking 3 times, with fewer calls on average. The results panel counts calls this way for 3 votes. For 5 votes it shows every call, so the cost equals the vote count.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Demo data only. Plain HTML, CSS and JavaScript, no libraries.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
